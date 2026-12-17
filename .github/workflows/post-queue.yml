@@ -1,9 +1,9 @@
 name: Post approved reels on time
-# Checks every 10 minutes for a reel in queue/ whose time has come and posts it.
+# Checks every 10 minutes (re-registered 17 Dec after the first schedule never fired) for a reel in queue/ whose time has come and posts it.
 # Only reels Tom has approved in chat are ever put in queue/.
 on:
   schedule:
-    - cron: "7,17,27,37,47,57 * * * *"
+    - cron: "3,13,23,33,43,53 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
