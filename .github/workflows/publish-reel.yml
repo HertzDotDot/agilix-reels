@@ -1,0 +1,28 @@
+name: Publish reel to Instagram
+# Runs only when Tom presses "Run workflow". That press is his OK to post.
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: "Video file name in the videos folder, for example bplus-visitor-proud-dark.mp4"
+        required: true
+      caption:
+        description: "Caption for the reel"
+        required: true
+permissions:
+  contents: read
+concurrency: instagram-publish
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: instagram
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the reel
+        env:
+          IG_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          VIDEO: ${{ inputs.video }}
+          CAPTION: ${{ inputs.caption }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+        run: bash scripts/publish.sh
