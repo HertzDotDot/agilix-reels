@@ -21,6 +21,7 @@ jobs:
       - name: Publish the reel
         env:
           IG_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_ACCOUNT_ID: ${{ vars.IG_ACCOUNT_ID }}
           VIDEO: ${{ inputs.video }}
           CAPTION: ${{ inputs.caption }}
           OWNER: ${{ github.repository_owner }}

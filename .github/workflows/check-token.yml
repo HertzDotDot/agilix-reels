@@ -1,5 +1,5 @@
 name: Check Instagram token (read-only)
-# Reads the account's name and type. Posts nothing.
+# Shows which Instagram account the token reaches. Posts nothing.
 on:
   workflow_dispatch:
 permissions:
@@ -8,14 +8,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Read account
         env:
           IG_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-        run: |
-          set -euo pipefail
-          [ -n "$IG_TOKEN" ] || { echo "No IG_ACCESS_TOKEN secret yet"; exit 1; }
-          out=$(curl -s -G "https://graph.instagram.com/me" \
-            --data-urlencode "fields=user_id,username,account_type,media_count" \
-            --data-urlencode "access_token=$IG_TOKEN")
-          echo "$out" | jq '{username, account_type, media_count, error: .error.message}'
-          echo "$out" | jq -e '.user_id' > /dev/null
+          IG_ACCOUNT_ID: ${{ vars.IG_ACCOUNT_ID }}
+        run: bash scripts/check-token.sh
