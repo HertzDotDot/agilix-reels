@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: "3,13,23,33,43,53 * * * *"
   workflow_dispatch:
+    inputs:
+      wait_until:
+        description: "Optional. UTC time to wait for before posting, like 2026-12-17T12:30Z (at most 5 hours ahead)"
+        required: false
+        default: ""
 permissions:
   contents: write
 concurrency: instagram-publish
@@ -14,6 +19,17 @@ jobs:
     environment: instagram
     steps:
       - uses: actions/checkout@v4
+      - name: Wait until the set time (backup for a late timer)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.wait_until != '' }}
+        env:
+          WAIT_UNTIL: ${{ inputs.wait_until }}
+        run: |
+          target=$(date -u -d "${WAIT_UNTIL/T/ }" +%s)
+          now=$(date -u +%s)
+          secs=$(( target - now ))
+          if [ "$secs" -gt 18000 ]; then echo "More than 5 hours ahead, refusing."; exit 1; fi
+          if [ "$secs" -gt 0 ]; then echo "Waiting $secs seconds until $WAIT_UNTIL"; sleep "$secs"; fi
+          git pull --ff-only
       - name: Post the reel that is due
         env:
           IG_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
