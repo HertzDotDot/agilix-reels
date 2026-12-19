@@ -6,7 +6,7 @@ on:
     inputs:
       voices:
         description: "Space-separated edge-tts voice names"
-        default: "en-US-AvaNeural en-US-EmmaNeural en-US-AriaNeural en-US-JennyNeural"
+        default: "en-US-AvaNeural en-US-JennyNeural en-GB-SoniaNeural en-AU-NatashaNeural"
       rate:
         description: "Speaking rate, e.g. +8%"
         default: "+8%"
@@ -26,11 +26,14 @@ jobs:
           RATE: ${{ inputs.rate }}
         run: |
           python -m pip install --quiet edge-tts
+          python -m pip show edge-tts | head -2
+          echo "--- voices offered (en-US, en-GB, en-AU female) ---"
+          edge-tts --list-voices | grep -E "^(en-US|en-GB|en-AU)-.*Female" || edge-tts --list-voices | head -60
           mkdir -p out
           Q="Meeting room booked, but empty?"
           LONG="9:30. Meeting room booked, but empty? Room Lotus. Nobody's in it. Outside, four people are hunting for a room. Your first thought? More rooms. Usually not. You need a check-in. No check-in in time? The booking frees up for someone else."
           for v in $VOICES; do
-            n=$(echo "$v" | sed 's/en-US-//; s/Neural//')
+            n="$v"
             edge-tts --voice "$v" --rate="$RATE" --text "$Q" --write-media "out/q-$n.mp3"
             edge-tts --voice "$v" --rate="$RATE" --text "$LONG" --write-media "out/long-$n.mp3"
           done
