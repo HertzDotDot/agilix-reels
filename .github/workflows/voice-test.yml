@@ -29,13 +29,15 @@ jobs:
           python -m pip show edge-tts | head -2
           echo "--- voices offered (en-US, en-GB, en-AU female) ---"
           edge-tts --list-voices | grep -E "^(en-US|en-GB|en-AU)-.*Female" || edge-tts --list-voices | head -60
+          echo "--- any Dragon or HD voices offered ---"
+          edge-tts --list-voices | grep -iE "dragon|HD" || echo "none"
           mkdir -p out
           Q="Meeting room booked, but empty?"
           LONG="9:30. Meeting room booked, but empty? Room Lotus. Nobody's in it. Outside, four people are hunting for a room. Your first thought? More rooms. Usually not. You need a check-in. No check-in in time? The booking frees up for someone else."
           for v in $VOICES; do
-            n="$v"
-            edge-tts --voice "$v" --rate="$RATE" --text "$Q" --write-media "out/q-$n.mp3"
-            edge-tts --voice "$v" --rate="$RATE" --text "$LONG" --write-media "out/long-$n.mp3"
+            n=$(echo "$v" | tr ':' '_')
+            edge-tts --voice "$v" --rate="$RATE" --text "$Q" --write-media "out/q-$n.mp3" || echo "FAILED: $v"
+            edge-tts --voice "$v" --rate="$RATE" --text "$LONG" --write-media "out/long-$n.mp3" || echo "FAILED: $v"
           done
           ls -la out
       - uses: actions/upload-artifact@v4
