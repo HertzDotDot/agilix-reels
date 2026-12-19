@@ -19,6 +19,7 @@ permissions:
 jobs:
   voices:
     runs-on: ubuntu-latest
+    environment: TTS google
     timeout-minutes: 15
     steps:
       - name: Make clips
