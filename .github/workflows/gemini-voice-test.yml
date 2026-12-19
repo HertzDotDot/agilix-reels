@@ -1,0 +1,80 @@
+name: gemini-voice-test
+# Manual only. Makes sample voice clips with the Gemini API (key from the
+# GEMINI_API_KEY secret) and keeps them as a workflow artifact, not committed.
+# Does not touch the posting queue.
+on:
+  workflow_dispatch:
+    inputs:
+      voices:
+        description: "Space-separated Gemini prebuilt voice names"
+        default: "Zephyr Leda Laomedeia"
+      style:
+        description: "Delivery style"
+        default: "cheeky, playful and upbeat, like teasing a friend, natural conversational pace"
+      model:
+        description: "Gemini TTS model"
+        default: "gemini-3.8-flash-tts"
+permissions:
+  contents: read
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Make clips
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VOICES: ${{ inputs.voices }}
+          STYLE: ${{ inputs.style }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          mkdir -p out
+          cat > tts.py <<'PY'
+          import json, os, sys, base64, time, urllib.request, urllib.error
+          key = os.environ["GEMINI_API_KEY"]; model = os.environ["MODEL"]; style = os.environ["STYLE"]
+          if not key: sys.exit("GEMINI_API_KEY secret is empty")
+          Q = "Meeting room booked, but empty?"
+          SCRIPT = " ".join([
+            "Ever walked past a booked meeting room that's totally empty?",
+            "Room Lotus is booked at nine thirty, but there's no one inside.",
+            "Meanwhile, four colleagues are wandering around looking for a room.",
+            "Most people think the answer is more rooms.",
+            "It usually isn't. What you really need is a check-in.",
+            "Here's how it works: book the room, then check in when you arrive.",
+            "If nobody checks in on time, the room goes back up for grabs.",
+            "Hot desks work the same way. Leaving your bag on the chair doesn't count.",
+            "Just give your team a heads-up first, so nobody's caught off guard.",
+            "B Plus Desks and Rooms releases unused bookings for you, automatically.",
+            "Send this to whoever keeps booking that empty room.",
+          ])
+          url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+          def say(text, voice, path):
+              body = {"contents": [{"role": "user", "parts": [{"text": text, "speech_metadata": {"style": style}}]}],
+                      "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"voice": voice}}}}
+              for attempt in range(3):
+                  req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
+                        headers={"Content-Type": "application/json", "x-goog-api-key": key})
+                  try:
+                      with urllib.request.urlopen(req, timeout=120) as r: d = json.load(r)
+                      part = d["candidates"][0]["content"]["parts"][0]["inlineData"]
+                      open(path, "wb").write(base64.b64decode(part["data"]))
+                      print("ok", path, part.get("mimeType")); return True
+                  except urllib.error.HTTPError as e:
+                      msg = e.read().decode(errors="replace")[:600]
+                      print("HTTP", e.code, voice, msg)
+                      if e.code == 429: time.sleep(20); continue
+                      return False
+                  except Exception as e:
+                      print("error", voice, type(e).__name__, str(e)[:300]); return False
+              return False
+          for v in os.environ["VOICES"].split():
+              say(Q, v, f"out/q-gemini-{v}.wav")
+              say(SCRIPT, v, f"out/script-gemini-{v}.wav")
+          PY
+          python3 tts.py
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gemini-voice-clips
+          path: out/
+          retention-days: 7
